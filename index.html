@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EchoAI</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #080810;
+    --bg2: #0e0e1a;
+    --bg3: #13131f;
+    --border: rgba(139,92,246,0.15);
+    --border-bright: rgba(139,92,246,0.4);
+    --purple: #8b5cf6;
+    --purple-dim: #6d28d9;
+    --purple-glow: rgba(139,92,246,0.2);
+    --pink: #ec4899;
+    --teal: #2dd4bf;
+    --amber: #f59e0b;
+    --red: #f43f5e;
+    --green: #10b981;
+    --text: #e2e8f0;
+    --text-dim: #94a3b8;
+    --text-faint: #475569;
+    --font: 'Syne', sans-serif;
+    --mono: 'DM Mono', monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Grid background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(139,92,246,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(139,92,246,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* Glow orb */
+  body::after {
+    content: '';
+    position: fixed;
+    top: -200px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 600px;
+    height: 600px;
+    background: radial-gradient(circle, rgba(139,92,246,0.12) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .wrapper { position: relative; z-index: 1; max-width: 1100px; margin: 0 auto; padding: 0 24px 80px; }
+
+  /* NAV */
+  nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 24px 0 48px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 56px;
+  }
+  .logo {
+    display: flex; align-items: center; gap: 10px;
+    font-size: 16px; font-weight: 700; letter-spacing: -0.02em;
+  }
+  .logo-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--purple);
+    box-shadow: 0 0 12px var(--purple);
+    animation: pulse 2s ease-in-out infinite;
+  }
+  @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.6;transform:scale(0.85)} }
+
+  .nav-tag {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text-faint);
+    border: 1px solid var(--border);
+    padding: 4px 10px;
+    border-radius: 20px;
+  }
+
+  /* HERO */
+  .hero { margin-bottom: 56px; }
+  .hero-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--purple);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .hero-label::before { content:''; display:block; width:24px; height:1px; background:var(--purple); }
+  .hero h1 {
+    font-size: clamp(32px, 5vw, 52px);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1.05;
+    margin-bottom: 16px;
+  }
+  .hero h1 span {
+    background: linear-gradient(135deg, var(--purple) 0%, var(--pink) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .hero p {
+    font-size: 15px;
+    color: var(--text-dim);
+    max-width: 480px;
+    line-height: 1.7;
+    font-weight: 400;
+  }
+
+  /* PIPELINE BAR */
+  .pipeline {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    margin-bottom: 40px;
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 4px;
+    overflow-x: auto;
+  }
+  .pipe-step {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 10px 16px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-faint);
+    white-space: nowrap;
+    transition: all 0.4s ease;
+    cursor: default;
+    min-width: 130px;
+  }
+  .pipe-step .pipe-icon { font-size: 15px; }
+  .pipe-step.active {
+    background: var(--purple-glow);
+    color: var(--purple);
+    border: 1px solid var(--border-bright);
+    animation: stepPulse 1.5s ease-in-out infinite;
+  }
+  @keyframes stepPulse { 0%,100%{box-shadow:0 0 0 0 var(--purple-glow)} 50%{box-shadow:0 0 16px 4px var(--purple-glow)} }
+  .pipe-step.done { background: rgba(16,185,129,0.08); color: var(--green); border: 1px solid rgba(16,185,129,0.2); }
+  .pipe-sep { color: var(--text-faint); font-size: 12px; padding: 0 2px; flex-shrink: 0; }
+
+  /* INPUT CARD */
+  .input-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px;
+    margin-bottom: 32px;
+    transition: border-color 0.3s;
+  }
+  .input-card:focus-within { border-color: var(--border-bright); }
+
+  .input-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+  }
+  .input-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-dim);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    font-family: var(--mono);
+  }
+  .char-count {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text-faint);
+  }
+
+  textarea {
+    width: 100%;
+    height: 160px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 13px;
+    line-height: 1.7;
+    resize: vertical;
+    outline: none;
+    transition: border-color 0.3s;
+  }
+  textarea::placeholder { color: var(--text-faint); }
+  textarea:focus { border-color: var(--border-bright); }
+
+  .btn-row {
+    display: flex;
+    gap: 10px;
+    margin-top: 16px;
+    flex-wrap: wrap;
+  }
+
+  .btn-main {
+    display: flex; align-items: center; gap: 8px;
+    background: var(--purple);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    padding: 12px 24px;
+    font-family: var(--font);
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+  .btn-main::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: linear-gradient(135deg, rgba(255,255,255,0.1) 0%, transparent 100%);
+  }
+  .btn-main:hover { background: #7c3aed; transform: translateY(-1px); box-shadow: 0 8px 24px rgba(139,92,246,0.4); }
+  .btn-main:active { transform: translateY(0); }
+  .btn-main:disabled { opacity: 0.4; cursor: not-allowed; transform: none; box-shadow: none; }
+
+  .btn-ghost {
+    display: flex; align-items: center; gap: 6px;
+    background: transparent;
+    color: var(--text-dim);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 18px;
+    font-family: var(--font);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn-ghost:hover { border-color: var(--border-bright); color: var(--text); background: var(--bg3); }
+
+  /* RESULTS GRID */
+  .results-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+  .results-grid .full-width { grid-column: 1 / -1; }
+
+  /* AGENT CARD */
+  .agent-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+    opacity: 0;
+    transform: translateY(16px);
+    transition: opacity 0.5s ease, transform 0.5s ease;
+  }
+  .agent-card.visible { opacity: 1; transform: translateY(0); }
+
+  .agent-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+  }
+  .agent-icon {
+    width: 34px; height: 34px;
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+    flex-shrink: 0;
+  }
+  .icon-purple { background: rgba(139,92,246,0.15); }
+  .icon-pink   { background: rgba(236,72,153,0.15); }
+  .icon-amber  { background: rgba(245,158,11,0.15); }
+  .icon-teal   { background: rgba(45,212,191,0.15); }
+
+  .agent-info { flex: 1; }
+  .agent-name { font-size: 13px; font-weight: 700; margin-bottom: 2px; }
+  .agent-desc { font-size: 11px; color: var(--text-faint); font-family: var(--mono); }
+
+  .agent-badge {
+    font-family: var(--mono);
+    font-size: 10px;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-weight: 500;
+  }
+  .badge-running { background: rgba(139,92,246,0.15); color: var(--purple); animation: badgePulse 1.5s infinite; }
+  @keyframes badgePulse { 0%,100%{opacity:1} 50%{opacity:0.5} }
+  .badge-done { background: rgba(16,185,129,0.12); color: var(--green); }
+
+  .agent-body { padding: 20px; }
+
+  /* LOADING */
+  .loading {
+    display: flex; align-items: center; gap: 6px;
+    color: var(--text-faint);
+    font-size: 13px;
+    font-family: var(--mono);
+  }
+  .dot { width: 5px; height: 5px; border-radius: 50%; background: var(--purple); animation: dotBounce 1.2s infinite; }
+  .dot:nth-child(2) { animation-delay: 0.2s; }
+  .dot:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes dotBounce { 0%,60%,100%{transform:translateY(0);opacity:0.3} 30%{transform:translateY(-5px);opacity:1} }
+
+  /* SENTIMENT */
+  .sent-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+  .sent-stat {
+    border-radius: 10px;
+    padding: 14px;
+    text-align: center;
+  }
+  .sent-stat.pos { background: rgba(16,185,129,0.08); border: 1px solid rgba(16,185,129,0.2); }
+  .sent-stat.neg { background: rgba(244,63,94,0.08); border: 1px solid rgba(244,63,94,0.2); }
+  .sent-stat.neu { background: rgba(148,163,184,0.05); border: 1px solid rgba(148,163,184,0.1); }
+  .sent-num { font-size: 28px; font-weight: 800; letter-spacing: -0.03em; }
+  .sent-stat.pos .sent-num { color: var(--green); }
+  .sent-stat.neg .sent-num { color: var(--red); }
+  .sent-stat.neu .sent-num { color: var(--text-dim); }
+  .sent-lbl { font-size: 11px; font-family: var(--mono); color: var(--text-faint); margin-top: 2px; }
+
+  .sent-items { display: flex; flex-direction: column; gap: 6px; }
+  .sent-item {
+    display: flex; align-items: flex-start; gap: 8px;
+    font-size: 12px; color: var(--text-dim);
+    background: var(--bg3);
+    padding: 8px 12px;
+    border-radius: 8px;
+    border-left: 2px solid;
+    line-height: 1.5;
+  }
+  .sent-item.pos { border-color: var(--green); }
+  .sent-item.neg { border-color: var(--red); }
+  .sent-item.neu { border-color: var(--text-faint); }
+  .s-badge {
+    font-size: 9px; font-family: var(--mono); font-weight: 600;
+    padding: 2px 6px; border-radius: 4px; flex-shrink: 0; margin-top: 1px;
+    text-transform: uppercase;
+  }
+  .s-badge.pos { background: rgba(16,185,129,0.15); color: var(--green); }
+  .s-badge.neg { background: rgba(244,63,94,0.15); color: var(--red); }
+  .s-badge.neu { background: rgba(148,163,184,0.1); color: var(--text-faint); }
+
+  /* TOPICS */
+  .topic-list { display: flex; flex-direction: column; gap: 10px; }
+  .topic-row { display: flex; flex-direction: column; gap: 5px; }
+  .topic-meta { display: flex; justify-content: space-between; align-items: center; }
+  .topic-name { font-size: 13px; font-weight: 600; color: var(--text); }
+  .topic-count { font-family: var(--mono); font-size: 11px; color: var(--purple); }
+  .topic-bar-bg { height: 4px; background: var(--bg3); border-radius: 2px; overflow: hidden; }
+  .topic-bar-fill { height: 100%; border-radius: 2px; background: linear-gradient(90deg, var(--purple), var(--pink)); transition: width 1s ease; }
+  .topic-example { font-size: 11px; color: var(--text-faint); font-family: var(--mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* URGENCY */
+  .urgency-list { display: flex; flex-direction: column; gap: 8px; }
+  .urg-item {
+    display: flex; align-items: flex-start; gap: 10px;
+    padding: 12px 14px;
+    border-radius: 10px;
+    border: 1px solid;
+  }
+  .urg-item.critical { background: rgba(244,63,94,0.06); border-color: rgba(244,63,94,0.25); }
+  .urg-item.high     { background: rgba(245,158,11,0.06); border-color: rgba(245,158,11,0.25); }
+  .urg-item.low      { background: var(--bg3); border-color: var(--border); }
+  .urg-pill {
+    font-size: 9px; font-weight: 700; font-family: var(--mono);
+    padding: 3px 8px; border-radius: 4px; flex-shrink: 0;
+    text-transform: uppercase; margin-top: 1px;
+  }
+  .urg-item.critical .urg-pill { background: rgba(244,63,94,0.2); color: var(--red); }
+  .urg-item.high .urg-pill     { background: rgba(245,158,11,0.2); color: var(--amber); }
+  .urg-item.low .urg-pill      { background: rgba(148,163,184,0.1); color: var(--text-faint); }
+  .urg-text { font-size: 13px; line-height: 1.5; }
+  .urg-item.critical .urg-text { color: #fca5a5; }
+  .urg-item.high .urg-text     { color: #fcd34d; }
+  .urg-item.low .urg-text      { color: var(--text-dim); }
+
+  /* INSIGHTS */
+  .insights-list { display: flex; flex-direction: column; gap: 10px; }
+  .insight-item {
+    display: flex; gap: 14px;
+    padding: 14px 16px;
+    background: var(--bg3);
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    transition: border-color 0.2s;
+  }
+  .insight-item:hover { border-color: var(--border-bright); }
+  .insight-num {
+    font-size: 11px; font-family: var(--mono); font-weight: 600;
+    color: var(--purple); min-width: 20px; padding-top: 2px;
+  }
+  .insight-text { font-size: 13px; color: var(--text); line-height: 1.7; }
+
+  /* EMPTY STATE */
+  .empty {
+    grid-column: 1/-1;
+    text-align: center;
+    padding: 80px 40px;
+    color: var(--text-faint);
+    font-family: var(--mono);
+    font-size: 13px;
+    border: 1px dashed var(--border);
+    border-radius: 16px;
+  }
+  .empty-icon { font-size: 32px; margin-bottom: 12px; opacity: 0.4; }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border-bright); border-radius: 3px; }
+</style>
+</head>
+<body>
+<div class="wrapper">
+
+  <nav>
+    <div class="logo">
+      <div class="logo-dot"></div>
+    EchoAI
+    </div>
+    <span class="nav-tag">v1.0 · 4-agent pipeline</span>
+  </nav>
+
+  <div class="hero">
+    <div class="hero-label">AI-Powered Analysis</div>
+    <h1>Understand your customers with<br><span>actionable insights</span></h1>
+    <p>Paste customer reviews or support tickets. Four specialized agents will analyze sentiment, cluster topics, flag urgency, and generate executive insights — instantly.</p>
+  </div>
+
+  <!-- Pipeline -->
+  <div class="pipeline">
+    <div class="pipe-step" id="step-0"><span class="pipe-icon">🧠</span> Sentiment</div>
+    <span class="pipe-sep">→</span>
+    <div class="pipe-step" id="step-1"><span class="pipe-icon">🏷️</span> Topics</div>
+    <span class="pipe-sep">→</span>
+    <div class="pipe-step" id="step-2"><span class="pipe-icon">⚡</span> Urgency</div>
+    <span class="pipe-sep">→</span>
+    <div class="pipe-step" id="step-3"><span class="pipe-icon">💡</span> Insights</div>
+  </div>
+
+  <!-- Input -->
+  <div class="input-card">
+    <div class="input-top">
+      <span class="input-label">Customer Feedback</span>
+      <span class="char-count" id="charCount">0 reviews detected</span>
+    </div>
+    <textarea id="feedbackInput" placeholder="Paste reviews here, one per line...&#10;&#10;e.g. App crashes at checkout!&#10;Love the new UI, so clean and fast.&#10;Delivery took 3 weeks. Never again."></textarea>
+    <div class="btn-row">
+      <button class="btn-main" id="analyzeBtn" onclick="runAnalysis()">
+        ▶ &nbsp;Run Analysis
+      </button>
+      <button class="btn-ghost" onclick="loadSample()">↓ Load sample</button>
+      <button class="btn-ghost" onclick="clearAll()">✕ Clear</button>
+    </div>
+  </div>
+
+  <!-- Results -->
+  <div class="results-grid" id="results">
+    <div class="empty">
+      <div class="empty-icon">◎</div>
+      paste feedback above and run analysis
+    </div>
+  </div>
+
+</div>
+
+<script>
+const SAMPLE = `App crashes every time I try to checkout. Lost 3 orders this week. Unacceptable!
+Love the new UI redesign, it's so much cleaner and faster now. Great job team!
+Delivery took 3 weeks instead of 3 days. No updates, no apologies. Never ordering again.
+Search feature is amazing, finds exactly what I need. Would love filters by price range.
+Password reset is broken. Sent 5 emails, none arrived. Can't access my account for 2 days.
+Great product quality as always. Packaging could be more eco-friendly though.
+The mobile app is incredibly slow on Android. Takes 10 seconds to load the home screen.
+Customer support was super helpful and resolved my issue in minutes. 5 stars!
+I was charged twice for the same order. Still waiting for a refund after 10 days.
+Dark mode is finally here! Been waiting for this. Looks beautiful.
+Notifications are spammy. Getting 10+ emails a day. Unsubscribed from everything.
+The wishlist feature stopped working after the last update. Please fix this soon.`;
+
+const textarea = document.getElementById('feedbackInput');
+textarea.addEventListener('input', updateCount);
+
+function updateCount() {
+  const lines = textarea.value.split('\n').filter(l => l.trim().length > 0);
+  document.getElementById('charCount').textContent = `${lines.length} review${lines.length !== 1 ? 's' : ''} detected`;
+}
+
+function loadSample() {
+  textarea.value = SAMPLE;
+  updateCount();
+}
+
+function clearAll() {
+  textarea.value = '';
+  updateCount();
+  document.getElementById('results').innerHTML = `<div class="empty"><div class="empty-icon">◎</div>paste feedback above and run analysis</div>`;
+  ['step-0','step-1','step-2','step-3'].forEach(id => document.getElementById(id).className = 'pipe-step');
+}
+
+function setStep(i, state) {
+  document.getElementById('step-' + i).className = 'pipe-step ' + state;
+}
+
+function addCard(id, iconClass, icon, name, desc, fullWidth) {
+  const el = document.createElement('div');
+  el.className = 'agent-card' + (fullWidth ? ' full-width' : '');
+  el.id = 'card-' + id;
+  el.innerHTML = `
+    <div class="agent-header">
+      <div class="agent-icon ${iconClass}">${icon}</div>
+      <div class="agent-info">
+        <div class="agent-name">${name}</div>
+        <div class="agent-desc">${desc}</div>
+      </div>
+      <span class="agent-badge badge-running" id="badge-${id}">running</span>
+    </div>
+    <div class="agent-body" id="body-${id}">
+      <div class="loading"><div class="dot"></div><div class="dot"></div><div class="dot"></div><span style="margin-left:4px">processing...</span></div>
+    </div>`;
+  document.getElementById('results').appendChild(el);
+  setTimeout(() => el.classList.add('visible'), 50);
+}
+
+function doneBadge(id) {
+  document.getElementById('badge-' + id).className = 'agent-badge badge-done';
+  document.getElementById('badge-' + id).textContent = 'done';
+}
+
+async function callAPI(endpoint, body) {
+  const res = await fetch('http://localhost:8000' + endpoint, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  });
+  if (!res.ok) throw new Error('API error ' + res.status);
+  return res.json();
+}
+
+async function runAnalysis() {
+  const raw = textarea.value.trim();
+  if (!raw) { alert('Please paste some feedback first.'); return; }
+  const feedback = raw.split('\n').filter(l => l.trim().length > 0);
+
+  const btn = document.getElementById('analyzeBtn');
+  btn.disabled = true;
+  btn.textContent = '⏳  Analyzing...';
+
+  document.getElementById('results').innerHTML = '';
+  ['step-0','step-1','step-2','step-3'].forEach(id => document.getElementById(id).className = 'pipe-step');
+
+  try {
+    // ── Agent 1: Sentiment ──────────────────────────────────────────────
+    setStep(0, 'active');
+    addCard('sent', 'icon-purple', '🧠', 'Sentiment Agent', 'classifying positive · negative · neutral');
+
+    const sentData = await callAPI('/analyze-feedback/sentiment', { feedback });
+    setStep(0, 'done'); doneBadge('sent');
+
+    const posItems = (sentData.items||[]).filter(i=>i.sentiment==='positive');
+    const negItems = (sentData.items||[]).filter(i=>i.sentiment==='negative');
+    const neuItems = (sentData.items||[]).filter(i=>i.sentiment==='neutral');
+    const allItems = [...negItems, ...posItems, ...neuItems].slice(0,6);
+
+    document.getElementById('body-sent').innerHTML = `
+      <div class="sent-stats">
+        <div class="sent-stat pos"><div class="sent-num">${sentData.positive||0}</div><div class="sent-lbl">positive</div></div>
+        <div class="sent-stat neg"><div class="sent-num">${sentData.negative||0}</div><div class="sent-lbl">negative</div></div>
+        <div class="sent-stat neu"><div class="sent-num">${sentData.neutral||0}</div><div class="sent-lbl">neutral</div></div>
+      </div>
+      <div class="sent-items">
+        ${allItems.map(i=>`
+          <div class="sent-item ${i.sentiment==='positive'?'pos':i.sentiment==='negative'?'neg':'neu'}">
+            <span class="s-badge ${i.sentiment==='positive'?'pos':i.sentiment==='negative'?'neg':'neu'}">${i.sentiment}</span>
+            ${(i.text||'').substring(0,90)}
+          </div>`).join('')}
+      </div>`;
+
+    // ── Agent 2: Topics ─────────────────────────────────────────────────
+    setStep(1, 'active');
+    addCard('topics', 'icon-pink', '🏷️', 'Topic Clustering Agent', 'grouping feedback into product themes');
+
+    const topicData = await callAPI('/analyze-feedback/topics', { feedback });
+    setStep(1, 'done'); doneBadge('topics');
+
+    const maxC = Math.max(...(topicData.topics||[]).map(t=>t.count||1));
+    document.getElementById('body-topics').innerHTML = `
+      <div class="topic-list">
+        ${(topicData.topics||[]).map(t=>`
+          <div class="topic-row">
+            <div class="topic-meta">
+              <span class="topic-name">${t.name}</span>
+              <span class="topic-count">${t.count} mention${t.count!==1?'s':''}</span>
+            </div>
+            <div class="topic-bar-bg"><div class="topic-bar-fill" style="width:${Math.round((t.count/maxC)*100)}%"></div></div>
+            ${t.examples&&t.examples[0]?`<div class="topic-example">"${t.examples[0]}"</div>`:''}
+          </div>`).join('')}
+      </div>`;
+
+    // ── Agent 3: Urgency ────────────────────────────────────────────────
+    setStep(2, 'active');
+    addCard('urgency', 'icon-amber', '⚡', 'Urgency Classifier', 'flagging critical issues');
+
+    const urgData = await callAPI('/top-issues', { feedback });
+    setStep(2, 'done'); doneBadge('urgency');
+
+    document.getElementById('body-urgency').innerHTML = `
+      <div class="urgency-list">
+        ${(urgData.flags||[]).map(f=>`
+          <div class="urg-item ${f.level}">
+            <span class="urg-pill">${f.level}</span>
+            <span class="urg-text">${f.issue}</span>
+          </div>`).join('')}
+      </div>`;
+
+    // ── Agent 4: Insights ───────────────────────────────────────────────
+    setStep(3, 'active');
+    addCard('insights', 'icon-teal', '💡', 'Insight Generator', 'executive-level synthesis', true);
+
+    const full = await callAPI('/analyze-feedback', { feedback });
+    setStep(3, 'done'); doneBadge('insights');
+
+    document.getElementById('body-insights').innerHTML = `
+      <div class="insights-list">
+        ${(full.insights.insights||[]).map((ins,i)=>`
+          <div class="insight-item">
+            <span class="insight-num">${String(i+1).padStart(2,'0')}</span>
+            <span class="insight-text">${ins}</span>
+          </div>`).join('')}
+      </div>`;
+
+  } catch(err) {
+    document.getElementById('results').innerHTML += `
+      <div class="empty full-width" style="border-color:rgba(244,63,94,0.3); color:#f43f5e;">
+        ⚠ Error: ${err.message}<br><br>
+        <span style="font-size:11px; color:var(--text-faint)">Make sure python main.py is running on port 8000</span>
+      </div>`;
+    ['step-0','step-1','step-2','step-3'].forEach(id => document.getElementById(id).className = 'pipe-step');
+  }
+
+  btn.disabled = false;
+  btn.textContent = '▶  Run Analysis';
+}
+</script>
+</body>
+</html>
